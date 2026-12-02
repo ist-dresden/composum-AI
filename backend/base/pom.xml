@@ -20,7 +20,7 @@
     <properties>
         <!-- Do not upgrade to 3.0.48 etc. since this doesn't work with the Java version in AEM. -->
         <wikitext.version>3.0.48.202308291007</wikitext.version>
-        <wikitext.guava.version>33.5.0-jre</wikitext.guava.version>
+        <wikitext.guava.version>33.7.2-jre</wikitext.guava.version>
         <httpcomponents.client5.version>5.6.5</httpcomponents.client5.version>
         <httpcomponents.core5.version>5.4.4</httpcomponents.core5.version>
     </properties>
