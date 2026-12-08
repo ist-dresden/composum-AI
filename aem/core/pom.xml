@@ -19,7 +19,7 @@
     <parent>
         <groupId>com.composum.ai.aem</groupId>
         <artifactId>composum-ai</artifactId>
-        <version>3.4.0</version>
+        <version>3.5.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>composum-ai.core</artifactId>
@@ -171,12 +171,6 @@ Sling-ContextAware-Configuration-Classes: com.composum.ai.aem.core.impl.autotran
             <artifactId>org.apache.sling.models.impl</artifactId>
             <version>1.4.4</version>
             <scope>test</scope>
-        </dependency>
-        <!-- https://mvnrepository.com/artifact/org.dhatim/fastexcel-reader -->
-        <dependency>
-            <groupId>org.dhatim</groupId>
-            <artifactId>fastexcel-reader</artifactId>
-            <version>0.18.4</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

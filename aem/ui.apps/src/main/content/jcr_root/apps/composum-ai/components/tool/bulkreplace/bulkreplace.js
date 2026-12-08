@@ -237,6 +237,7 @@ class BulkReplaceApp {
         this.tableBody = document.querySelector("table tbody");
         this.rootPageInput = document.getElementById("root-page");
         this.multiRootInput = document.getElementById("multi-root");
+        this.allPropsCheckbox = document.getElementById("all-properties");
         this.searchStringInput = document.getElementById("search-string");
         this.replacementInput = document.getElementById("replacement-string");
         this.createVersionCheckbox = document.getElementById("create-version");
@@ -329,6 +330,9 @@ class BulkReplaceApp {
                 if (settings.multiRoot) {
                     this.multiRootInput.value = settings.multiRoot;
                 }
+                if (settings.allProps) {
+                    this.allPropsCheckbox.checked = !!settings.allProps;
+                }
                 if (settings.search) {
                     this.searchStringInput.value = settings.search;
                 }
@@ -348,6 +352,7 @@ class BulkReplaceApp {
         const settings = {
             root: this.rootPageInput.value.trim(),
             multiRoot: this.multiRootInput.value.trim(),
+            allProps: this.allPropsCheckbox.checked,
             search: this.searchStringInput.value,
             replacement: this.replacementInput.value
             // Do not save createVersion and autoPublish
@@ -391,6 +396,7 @@ class BulkReplaceApp {
         }
         const root = this.rootPageInput.value.trim();
         const multi = this.multiRootInput.value.trim();
+        const allProps = this.allPropsCheckbox.checked;
         const term = this.searchStringInput.value;
         if (!root || !term) {
             this.showErrorAlert("Please provide both root page and search string.");
@@ -401,7 +407,7 @@ class BulkReplaceApp {
         this.progressBar.textContent = "50%";
         this.replaceBtn.disabled = true;
         this.toggleContinueMsg(true);
-        this.startSearchJob(root, term, multi);
+        this.startSearchJob(root, term, multi, allProps);
     }
 
     /**
@@ -411,12 +417,15 @@ class BulkReplaceApp {
      * @param term the search term
      * @param multi optional path pattern for multi root loop
      */
-    startSearchJob(root, term, multi = undefined) {
+    startSearchJob(root, term, multi = undefined, allProps = undefined) {
         const formData = new URLSearchParams();
         formData.append("operation", "search");
         formData.append("rootPath", root);
         if (multi) {
             formData.append("multiRoot", multi);
+        }
+        if (allProps) {
+            formData.append("allProps", allProps);
         }
         formData.append("term", term);
 
@@ -737,6 +746,7 @@ class BulkReplaceApp {
     handleClearForm() {
         this.rootPageInput.value = "";
         this.multiRootInput.value = "";
+        this.allPropsCheckbox.checked = false;
         this.searchStringInput.value = "";
         this.replacementInput.value = "";
         this.createVersionCheckbox.checked = true;
