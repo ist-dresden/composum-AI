@@ -1,7 +1,9 @@
 package com.composum.ai.aem.core.impl;
 
 import com.composum.ai.aem.core.impl.autotranslate.AITranslatePropertyWrapper;
+import static com.composum.ai.aem.core.impl.autotranslate.AITranslatePropertyWrapper.isAiTranslateProperty;
 import com.composum.ai.aem.core.impl.autotranslate.AutoTranslateConfigService;
+import static com.composum.ai.aem.core.impl.autotranslate.AutoTranslateConfigServiceImpl.isHeuristicallyTranslatableProperty;
 import com.composum.ai.backend.base.util.JsonUtil;
 import com.day.cq.replication.ReplicationActionType;
 import com.day.cq.replication.Replicator;
@@ -161,6 +163,7 @@ public class BulkReplaceServlet extends SlingAllMethodsServlet {
         params.rootPath = request.getParameter("rootPath");
         params.multiRoot = request.getParameter("multiRoot");
         params.term = request.getParameter("term");
+        params.allProps = StringUtils.isNotBlank(request.getParameter("allProps"));
 
         if (!params.rootPath.startsWith("/content") ||
                 (!params.rootPath.matches("/content/[^/]+/.*") && StringUtils.isBlank(params.multiRoot))) {
@@ -312,7 +315,7 @@ public class BulkReplaceServlet extends SlingAllMethodsServlet {
                     List<Match> matches = new ArrayList<>();
                     Resource contentResource = candidatePage.getContentResource();
                     if (contentResource != null) {
-                        findMatchesInResource(contentResource, "", termsPattern, matches);
+                        findMatchesInResource(contentResource, "", termsPattern, params, matches);
                     }
                     if (!matches.isEmpty()) {
                         totalPages.incrementAndGet();
@@ -348,6 +351,7 @@ public class BulkReplaceServlet extends SlingAllMethodsServlet {
     private void findMatchesInResource(@Nonnull Resource resource,
                                        String parentPath,
                                        @Nonnull Pattern termPattern,
+                                       @Nonnull SearchParams searchParams,
                                        @Nonnull List<Match> matches) {
         ValueMap properties = resource.getValueMap();
         String componentPath = StringUtils.isNotEmpty(parentPath)
@@ -356,7 +360,7 @@ public class BulkReplaceServlet extends SlingAllMethodsServlet {
             componentPath = componentPath.substring(componentPath.indexOf("jcr:content/") + "jcr:content/".length());
         }
 
-        for (String propertyName : replaceableAttributes(resource)) {
+        for (String propertyName : replaceableAttributes(resource, searchParams)) {
             Object value = properties.get(propertyName);
             if (value instanceof String) {
                 findMatchesInString(componentPath, propertyName, (String) value, termPattern, matches);
@@ -364,7 +368,7 @@ public class BulkReplaceServlet extends SlingAllMethodsServlet {
         }
 
         for (Resource child : resource.getChildren()) {
-            findMatchesInResource(child, componentPath, termPattern, matches);
+            findMatchesInResource(child, componentPath, termPattern, searchParams, matches);
         }
     }
 
@@ -377,13 +381,15 @@ public class BulkReplaceServlet extends SlingAllMethodsServlet {
      *                 accepts null if the resource is not applicable
      * @return a list of attributes deemed replaceable, never null
      */
-    private @Nonnull List<String> replaceableAttributes(@Nullable Resource resource) {
+    private @Nonnull List<String> replaceableAttributes(@Nullable Resource resource,
+                                                        @Nonnull SearchParams searchParams) {
         // we re-use the recognition of translateable attributes from the AI translation since this is
         // very much what we want for search and replace, though that's not entirely without risk in case of future changes.
         return configService.translateableAttributes(resource,
                 /* AutoTranslateConfigServiceImpl::isHeuristicallyTranslatableProperty // is filtering links and paths */
-                (key, value) -> !NON_REPLACEABLE_PATTERN.matcher(key).matches()
-                        && !AITranslatePropertyWrapper.isAiTranslateProperty(key));
+                (key, value) -> searchParams.allProps
+                        ? (!NON_REPLACEABLE_PATTERN.matcher(key).matches() && !isAiTranslateProperty(key))
+                        : isHeuristicallyTranslatableProperty(key, value));
     }
 
     /**
@@ -502,10 +508,10 @@ public class BulkReplaceServlet extends SlingAllMethodsServlet {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if ((c >= 0x4E00 && c <= 0x9FFF) ||  // CJK Unified Ideographs
-                (c >= 0x3040 && c <= 0x30FF) ||
-                (c >= 0x0600 && c <= 0x06FF) ||
-                (c >= 0x0590 && c <= 0x05FF) ||
-                (c >= 0x0E00 && c <= 0x0E7F)) {
+                    (c >= 0x3040 && c <= 0x30FF) ||
+                    (c >= 0x0600 && c <= 0x06FF) ||
+                    (c >= 0x0590 && c <= 0x05FF) ||
+                    (c >= 0x0E00 && c <= 0x0E7F)) {
                 return true;
             }
         }
@@ -836,6 +842,7 @@ public class BulkReplaceServlet extends SlingAllMethodsServlet {
         public String rootPath;
         public String multiRoot;
         public String term;
+        public Boolean allProps;
     }
 
     protected static class SearchPageResponse {
